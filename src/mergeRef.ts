@@ -1,8 +1,8 @@
 import { MutableRefObject } from 'react';
 
-import { assignRef } from './assignRef';
 import { createCallbackRef } from './createRef';
 import { ReactRef } from './types';
+import { AttachedRefs, updateRefs } from './updateRefs';
 
 /**
  * Merges two or more refs together providing a single interface to set their value
@@ -18,5 +18,7 @@ import { ReactRef } from './types';
  * }
  */
 export function mergeRefs<T>(refs: ReactRef<T>[]): MutableRefObject<T | null> {
-  return createCallbackRef<T>((newValue) => refs.forEach((ref) => assignRef(ref, newValue)));
+  const attached: AttachedRefs = new Map();
+
+  return createCallbackRef<T>((newValue) => updateRefs(refs, newValue, attached));
 }

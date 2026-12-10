@@ -1,12 +1,12 @@
 import * as React from 'react';
 
-import { assignRef } from './assignRef';
 import { ReactRef } from './types';
+import { AttachedRefs, updateRefs } from './updateRefs';
 import { useCallbackRef } from './useRef';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
 
-const currentValues = new WeakMap<any, ReactRef<any>[]>();
+const mounted = new WeakSet<any>();
 
 /**
  * Merges two or more refs together providing a single interface to set their value
@@ -23,33 +23,16 @@ const currentValues = new WeakMap<any, ReactRef<any>[]>();
  * }
  */
 export function useMergeRefs<T>(refs: ReactRef<T>[], defaultValue?: T): React.MutableRefObject<T | null> {
-  const callbackRef = useCallbackRef<T>(defaultValue || null, (newValue) =>
-    refs.forEach((ref) => assignRef(ref, newValue))
-  );
+  const [attached] = React.useState<AttachedRefs>(() => new Map());
+  const callbackRef = useCallbackRef<T>(defaultValue || null, (newValue) => updateRefs(refs, newValue, attached));
 
   // handle refs changes - added or removed
   useIsomorphicLayoutEffect(() => {
-    const oldValue = currentValues.get(callbackRef);
-
-    if (oldValue) {
-      const prevRefs = new Set(oldValue);
-      const nextRefs = new Set(refs);
-      const current = callbackRef.current;
-
-      prevRefs.forEach((ref) => {
-        if (!nextRefs.has(ref)) {
-          assignRef(ref, null);
-        }
-      });
-
-      nextRefs.forEach((ref) => {
-        if (!prevRefs.has(ref)) {
-          assignRef(ref, current);
-        }
-      });
+    if (mounted.has(callbackRef)) {
+      updateRefs(refs, callbackRef.current, attached, true);
     }
 
-    currentValues.set(callbackRef, refs);
+    mounted.add(callbackRef);
   }, [refs]);
 
   return callbackRef;

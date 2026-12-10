@@ -1,5 +1,7 @@
-import { assignRef } from './assignRef';
+import { useState } from 'react';
+
 import { ReactRef, RefObject } from './types';
+import { AttachedRefs, updateRefs } from './updateRefs';
 import { useCallbackRef } from './useRef';
 
 /**
@@ -16,5 +18,7 @@ import { useCallbackRef } from './useRef';
  * );
  */
 export function useTransformRef<T, K>(ref: ReactRef<K>, transformer: (original: T | null) => K): RefObject<T> {
-  return useCallbackRef<T>(null, (value) => assignRef(ref, transformer(value)));
+  const [attached] = useState<AttachedRefs>(() => new Map());
+
+  return useCallbackRef<T>(null, (value) => updateRefs([ref], transformer(value), attached));
 }
