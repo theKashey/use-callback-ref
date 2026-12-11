@@ -1,6 +1,6 @@
-import { assignRef } from './assignRef';
 import { createCallbackRef } from './createRef';
 import { ReactRef, RefObject } from './types';
+import { AttachedRefs, updateRefs } from './updateRefs';
 
 /**
  * Transforms one ref to another
@@ -12,5 +12,7 @@ import { ReactRef, RefObject } from './types';
  * ```
  */
 export function transformRef<T, K>(ref: ReactRef<K>, transformer: (original: T | null) => K): RefObject<T> {
-  return createCallbackRef<T>((value) => assignRef(ref, transformer(value)));
+  const attached: AttachedRefs = new Map();
+
+  return createCallbackRef<T>((value) => updateRefs([ref], transformer(value), attached));
 }

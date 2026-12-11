@@ -8,10 +8,13 @@ import { DefinedReactRef, ReactRef, RefCallback } from './types';
 export function refToCallback<T>(ref: ReactRef<T>): RefCallback<T> {
   return (newValue) => {
     if (typeof ref === 'function') {
-      ref(newValue);
+      // pass cleanup (React 19) back to React
+      return ref(newValue);
     } else if (ref) {
       ref.current = newValue;
     }
+
+    return undefined;
   };
 }
 
